@@ -1,0 +1,139 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  BUYER
+  SELLER
+  ADMIN
+}
+
+enum Platform {
+  INSTAGRAM
+  TIKTOK
+  YOUTUBE
+  TWITTER
+  TELEGRAM
+  EBOOK
+  COURSE
+  OTHER
+}
+
+enum ListingStatus {
+  ACTIVE
+  SOLD
+  UNDER_REVIEW
+}
+
+enum ProposalStatus {
+  PROPOSED
+  ACCEPTED
+  COMPLETED
+  CANCELED
+}
+
+model User {
+  id           String      @id @default(uuid())
+  username     String      @unique
+  email        String      @unique
+  passwordHash String
+  role         Role        @default(BUYER)
+  isPremium    Boolean     @default(false)
+  avatarUrl    String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  listings      Listing[]
+  inquiriesSent Inquiry[]   @relation("BuyerInquiries")
+  inquiriesRecv Inquiry[]   @relation("SellerInquiries")
+  messagesSent  Message[]   @relation("SenderMessages")
+  messagesRecv  Message[]   @relation("ReceiverMessages")
+  dealsAsBuyer  DirectDeal[] @relation("BuyerDeals")
+  dealsAsSeller DirectDeal[] @relation("SellerDeals")
+  adminLogs     AdminLog[]
+}
+
+model Listing {
+  id          String        @id @default(uuid())
+  title       String
+  description String
+  platform    Platform
+  category    String
+  price       Float
+  status      ListingStatus @default(UNDER_REVIEW)
+  followers   Int?
+  engagement  Float?
+  revenue     Float?        @default(0.0)
+  isPremium   Boolean       @default(false) // Paid Listing status
+  isFeatured  Boolean       @default(false) // Featured Boost status
+  isVerified  Boolean       @default(false) // Verified Ownership stamp
+  isReviewed  Boolean       @default(false) // Admin Reviewed Listing status
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  sellerId    String
+  seller      User          @relation(fields: [sellerId], references: [id])
+  inquiries   Inquiry[]
+  directDeals DirectDeal[]
+}
+
+model Inquiry {
+  id        String   @id @default(uuid())
+  message   String
+  status    String   @default("PENDING") // PENDING, ANSWERED, CLOSED
+  createdAt DateTime @default(now())
+
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyerId   String
+  buyer     User     @relation("BuyerInquiries", fields: [buyerId], references: [id])
+  sellerId  String
+  seller    User     @relation("SellerInquiries", fields: [sellerId], references: [id])
+}
+
+model DirectDeal {
+  id        String         @id @default(uuid())
+  dealTerms String
+  price     Float
+  status    ProposalStatus @default(PROPOSED)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  listingId String
+  listing   Listing        @relation(fields: [listingId], references: [id])
+  buyerId   String
+  buyer     User           @relation("BuyerDeals", fields: [buyerId], references: [id])
+  sellerId  String
+  seller    User           @relation("SellerDeals", fields: [sellerId], references: [id])
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  content   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  senderId   String
+  sender     User     @relation("SenderMessages", fields: [senderId], references: [id])
+  receiverId String
+  receiver   User     @relation("ReceiverMessages", fields: [receiverId], references: [id])
+}
+
+model AdminLog {
+  id        String   @id @default(uuid())
+  action    String
+  targetId  String?
+  targetType String?
+  timestamp DateTime @default(now())
+
+  adminId   String
+  admin     User     @relation(fields: [adminId], references: [id])
+}

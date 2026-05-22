@@ -1,0 +1,6 @@
+{
+  "name": "LGS Marketplace Platform",
+  "description": "Fameswap-inspired internal marketplace platform for social media assets, digital products, and creator channels.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
